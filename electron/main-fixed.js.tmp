@@ -1,0 +1,134 @@
+// Download media files and generate local playlist JSON
+ipcMain.handle('download-media', async (event, playlistContent) => {
+    try {
+        event.sender.send('download-status-update', 'start');
+
+        if (!fs.existsSync(MEDIA_CONTENT_DIR)) {
+            fs.mkdirSync(MEDIA_CONTENT_DIR, { recursive: true });
+        }
+
+        const items = playlistContent.playlist || [];
+        const localItems = [];
+        const results = [];
+        const validFiles = new Set();
+
+        const downloadFile = async (url, destPath) => {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            const arrayBuffer = await response.arrayBuffer();
+            fs.writeFileSync(destPath, Buffer.from(arrayBuffer));
+        };
+
+        // Load previous playlist
+        let previousFiles = new Set();
+        const deviceLocalPlaylistPath = path.join(DEVICE_PLAYLISTS_DIR, 'local-playlist-data.json');
+        
+        if (fs.existsSync(deviceLocalPlaylistPath)) {
+            try {
+                const previousData = JSON.parse(fs.readFileSync(deviceLocalPlaylistPath, 'utf-8'));
+                if (previousData.playlist && Array.isArray(previousData.playlist)) {
+                    previousData.playlist.forEach(item => {
+                        if (item.localPath) previousFiles.add(path.basename(item.localPath));
+                    });
+                }
+            } catch (err) {
+                console.error('[Download] Error reading previous playlist:', err);
+            }
+        }
+
+        // Download new files
+        for (const item of items) {
+            const localItem = { ...item };
+
+            if (item.type === 'webpage' || item.type === 'weburl') {
+                localItems.push(localItem);
+                continue;
+            }
+
+            if (!item.url || !item.name) {
+                localItems.push(localItem);
+                continue;
+            }
+
+            const fileName = path.basename(item.name);
+            const filePath = path.join(MEDIA_CONTENT_DIR, fileName);
+            validFiles.add(fileName);
+
+            if (!fs.existsSync(filePath)) {
+                try {
+                    await downloadFile(item.url, filePath);
+                    results.push({ name: fileName, status: 'success' });
+                } catch (err) {
+                    console.error(`[Download] Error: ${fileName}:`, err);
+                    results.push({ name: fileName, status: 'error', error: err.message });
+                }
+            } else {
+                results.push({ name: fileName, status: 'skipped' });
+            }
+
+            const normalizedPath = filePath.replace(/\\/g, '/');
+            localItem.localPath = filePath;
+            localItem.url = `file:///${normalizedPath}`;
+            localItems.push(localItem);
+        }
+
+        // Save new playlist
+        const localPlaylistData = { ...playlistContent, playlist: localItems };
+
+        if (!fs.existsSync(DEVICE_PLAYLISTS_DIR)) {
+            fs.mkdirSync(DEVICE_PLAYLISTS_DIR, { recursive: true });
+        }
+        fs.writeFileSync(deviceLocalPlaylistPath, JSON.stringify(localPlaylistData, null, 2));
+
+        if (!fs.existsSync(INFORMATION_DIR)) {
+            fs.mkdirSync(INFORMATION_DIR, { recursive: true });
+        }
+        const infoLocalPlaylistPath = path.join(INFORMATION_DIR, 'local-playlist-data.json');
+        fs.copyFileSync(deviceLocalPlaylistPath, infoLocalPlaylistPath);
+
+        // Cleanup after delay
+        setTimeout(() => {
+            try {
+                for (const oldFile of previousFiles) {
+                    if (!validFiles.has(oldFile)) {
+                        const filePath = path.join(MEDIA_CONTENT_DIR, oldFile);
+                        if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+                            try {
+                                fs.unlinkSync(filePath);
+                            } catch (err) {
+                                if (err.code !== 'EBUSY') {
+                                    console.error(`[Download] Delete failed:`, err.code);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (fs.existsSync(MEDIA_CONTENT_DIR)) {
+                    const items = fs.readdirSync(MEDIA_CONTENT_DIR);
+                    for (const item of items) {
+                        const itemPath = path.join(MEDIA_CONTENT_DIR, item);
+                        if (fs.statSync(itemPath).isDirectory()) {
+                            try {
+                                fs.rmSync(itemPath, { recursive: true, force: true });
+                            } catch (err) {
+                                // Silent
+                            }
+                        }
+                    }
+                }
+            } catch (cleanupErr) {
+                // Silent
+            }
+        }, 1000);
+
+        const hasErrors = results.some(r => r.status === 'error');
+        event.sender.send('download-status-update', hasErrors ? 'failed' : 'completed');
+
+        return { success: true, results };
+    } catch (error) {
+        console.error('[Download] Failed:', error);
+        event.sender.send('download-status-update', 'failed');
+        return { success: false, error: error.message };
+    }
+});

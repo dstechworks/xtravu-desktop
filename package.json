@@ -1,0 +1,67 @@
+{
+  "name": "my-electron-app",
+  "version": "0.1.0",
+  "private": true,
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "electron": "electron ./electron/main.js",
+    "dev:electron": "concurrently \"npm run dev\" \"npm run electron\"",
+    "postinstall": "electron-builder install-app-deps",
+    "dist": "npm run build && electron-builder",
+    "export": "next build && next export"
+  },
+  "files": [
+    "electron/**/*",
+    "out/**/*",
+    "!next.config.js",
+    "package.json"
+  ],
+  "dependencies": {
+    "@supabase/supabase-js": "^2.84.0",
+    "diskusage": "^1.2.0",
+    "next": "16.0.3",
+    "node-machine-id": "^1.1.12",
+    "qrcode": "^1.5.4",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^4.0.1",
+    "@tailwindcss/postcss": "^4",
+    "babel-plugin-react-compiler": "1.0.0",
+    "concurrently": "^9.2.1",
+    "electron": "^39.2.3",
+    "electron-builder": "^26.0.12",
+    "electron-rebuild": "^3.2.9",
+    "eslint": "^9",
+    "eslint-config-next": "16.0.3",
+    "tailwindcss": "^4"
+  },
+  "build": {
+    "appId": "com.myapp.desktop",
+    "productName": "MyElectronApp",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "out/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "icon": "build/icons/app-icon.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "mac": {
+      "icon": "build/icons/app-icon.icns"
+    },
+    "linux": {
+      "icon": "build/icons/app-icon.png"
+    }
+  }
+}
