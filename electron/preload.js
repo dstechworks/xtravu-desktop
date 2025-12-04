@@ -55,6 +55,8 @@ contextBridge.exposeInMainWorld('electron', {
         ipcRenderer.on('playlist-updated-incremental', listener);
         return () => ipcRenderer.removeListener('playlist-updated-incremental', listener);
     },
+    // Auto-redownload missing files
+    checkMissingFiles: () => ipcRenderer.invoke('check-missing-files'),
     // Screenshot
     captureScreenshot: () => ipcRenderer.invoke('capture-screenshot'),
 });

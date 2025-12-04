@@ -41,12 +41,33 @@ class ErrorBoundary extends React.Component {
                     <p style={{ fontSize: "var(--text-lg)", marginBottom: "24px" }}>
                         The application encountered an unexpected error.
                     </p>
+                    <p style={{ fontSize: "var(--text-sm)", marginBottom: "24px", opacity: 0.7 }}>
+                        {this.state.error?.message || 'Unknown error'}
+                    </p>
                     <button
-                        onClick={() => window.location.reload()}
+                        onClick={() => {
+                            // Reset error state instead of full page reload
+                            this.setState({ hasError: false, error: null });
+                        }}
                         style={{
                             padding: "12px 24px",
                             backgroundColor: "var(--primary-500)",
                             color: "#fff",
+                            border: "none",
+                            borderRadius: "var(--radius-md)",
+                            fontSize: "var(--text-lg)",
+                            cursor: "pointer",
+                            marginRight: "12px"
+                        }}
+                    >
+                        Try Again
+                    </button>
+                    <button
+                        onClick={() => window.location.reload()}
+                        style={{
+                            padding: "12px 24px",
+                            backgroundColor: "var(--surface-200)",
+                            color: "var(--text-primary)",
                             border: "none",
                             borderRadius: "var(--radius-md)",
                             fontSize: "var(--text-lg)",

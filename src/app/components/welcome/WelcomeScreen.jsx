@@ -17,7 +17,7 @@ const WelcomeScreen = ({ onSettingsClick }) => {
                     Let&apos;s add some awesome content here
                 </h1>
                 <p className="text-text-primary text-2xl mb-8 font-semibold text-left">
-                    Go to Settings&gt;&gt; Manage Playlist to add content to display here
+                    Go to Dashboard&gt;&gt; Manage Playlist to add content to display here
                 </p>
 
                 <button

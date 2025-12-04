@@ -191,9 +191,7 @@ const SettingsScreen = ({ onBackClick, onPaired, isPairedView = false }) => {
 
                         <p className="text-text-primary text-2xl mb-4">Scan QR to pair device</p>
 
-                        <div className="w-full max-w-[600px] mb-4">
-                            <img src={path.or} alt="OR" />
-                        </div>
+                        <img src={path.or} alt="OR" className='w-full mb-4 mx-auto' />
 
                         <p className="text-text-primary  mb-4 text-center text-2xl">Enter this code into your dashboard</p>
 

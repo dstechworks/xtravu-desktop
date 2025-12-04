@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { loadLocalPlaylistData } from '@/utils/playlistStorage';
+import { initializeInternetMonitor, cleanupInternetMonitor } from '@/utils/internetMonitor';
 
 export default function PlaylistAvailableScreen({ playlistId, timestamp, onSettingsRequest }) {
     const [playlistData, setPlaylistData] = useState(null);
@@ -96,6 +97,31 @@ export default function PlaylistAvailableScreen({ playlistId, timestamp, onSetti
         });
 
         return cleanup;
+    }, []);
+
+    // Monitor internet connectivity and auto-download missing files when online
+    useEffect(() => {
+        if (typeof window === 'undefined' || !window.electron?.checkMissingFiles) return;
+
+        const handleInternetRestored = async () => {
+            console.log('[Playlist] Internet restored, checking for missing files...');
+            try {
+                const result = await window.electron.checkMissingFiles();
+                if (result.success && result.count > 0) {
+                    console.log(`[Playlist] Started download of ${result.count} missing files`);
+                } else if (result.success) {
+                    console.log('[Playlist] All files present');
+                }
+            } catch (err) {
+                console.error('[Playlist] Error checking missing files:', err);
+            }
+        };
+
+        initializeInternetMonitor(handleInternetRestored);
+
+        return () => {
+            cleanupInternetMonitor();
+        };
     }, []);
 
     // Effect to handle Play/Pause and Resetting of videos when index changes

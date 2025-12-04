@@ -1,6 +1,6 @@
 {
-  "name": "my-electron-app",
-  "version": "0.1.0",
+  "name": "Xtravu 2.0 Desktop",
+  "version": "0.0.1",
   "private": true,
   "main": "electron/main.js",
   "scripts": {
@@ -40,8 +40,8 @@
     "tailwindcss": "^4"
   },
   "build": {
-    "appId": "com.myapp.desktop",
-    "productName": "MyElectronApp",
+    "appId": "com.xtravu.desktop",
+    "productName": "Xtravu 2.0 Desktop",
     "directories": {
       "output": "dist"
     },
